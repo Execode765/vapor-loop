@@ -2,7 +2,7 @@
 
 Development of an original musical instrument firmware for the M-VAVE FM-1, with AI-assisted coding and documented hardware testing.
 
-**Status: Vapor Loop v0.12.4 remains the current browser prototype, with protected browser gain staging and the validated FM Glass reset repair. Development priority has shifted to preparing the M-VAVE FM-1 for original firmware development. Recovery preparation is documented through Diagnostic 34; ROM-mode access and the original V16 firmware backup remain pending. No hardware firmware build or flashing has occurred. The previously planned v0.13.0 Workbench remains a future browser milestone.**
+**Status: Vapor Loop v0.12.4 remains the current browser prototype. Development priority is original firmware for the M-VAVE FM-1. Diagnostics 01–35 are complete, including successful ROM bootloader entry and return to stock V16 operation on DEV-01. Original firmware backup, loader compatibility, and firmware deployment remain unverified. No custom firmware has been flashed. The previously planned v0.13.0 Workbench remains a future browser milestone.**
 
 **Vapor Loop** is the project and instrument name. ECHOLOG is the original melodic-conversation experiment that established its capture, Reply, and candidate-memory core.
 
@@ -19,15 +19,16 @@ Vapor Loop is transitioning from browser-based prototyping toward physical FM-1 
 
 Before deploying custom firmware, the project is establishing a backup and recovery procedure for the designated development controller, DEV-01.
 
-**Current checkpoint: Diagnostics 01–34**
+**Current checkpoint: Diagnostics 01–35 complete**
 
 - Recovery tooling installed and evaluated using offline simulations.
 - 69 automated test executions passed, five were skipped, and two encountered documented Windows test-environment errors.
-- Normal FM-1 USB identification verified on Windows.
-- ROM recovery access and original V16 flash backup remain unverified.
-- No firmware has been flashed.
+- DEV-01 successfully entered ROM recovery mode (`4C4A:8057`, `WL82 UBOOT1.00`) after an authorized SysEx request.
+- DEV-01 successfully returned to normal stock V16 operation (`4C4A:C755`), with MIDI, audio, and composite USB interfaces verified.
+- Original V16 full-flash backup and recovery-loader compatibility remain unverified.
+- No custom firmware has been flashed or flash-writing operation performed during these diagnostics.
 
-Hardware testing is paused after Diagnostic 34. The next milestone is reviewing ROM-mode entry and its risks before any device-state-changing command is authorized.
+**Next: Diagnostic 36 — Recovery Loader and Flash-Backup Feasibility Review.** This begins with offline source inspection and risk analysis; no additional hardware operations are authorized.
 
 [Read the FM-1 Recovery Preparation report](docs/FM1_RECOVERY_PREPARATION.md).
 
@@ -143,7 +144,7 @@ Version 0.3.0 separates pitch generation from rhythm shaping. Original preserves
 - [First prototype specification](docs/PROTOTYPE_SPEC.md)
 - [Project plan and milestones](docs/PROJECT_PLAN.md)
 - [Development log](docs/DEVELOPMENT_LOG.md)
-- [FM-1 Recovery Preparation — Diagnostics 01–34](docs/FM1_RECOVERY_PREPARATION.md)
+- [FM-1 Recovery Preparation — Diagnostics 01–35](docs/FM1_RECOVERY_PREPARATION.md)
 - [0.12.2 owner-test checkpoint and restart plan](docs/V0.12.2_TEST_CHECKPOINT.md)
 - [Hardware testing and recovery record](docs/HARDWARE_TESTING.md)
 - [Future Chord Companion concept](docs/CHORD_COMPANION_CONCEPT.md)
