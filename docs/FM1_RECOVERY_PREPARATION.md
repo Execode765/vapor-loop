@@ -1,12 +1,12 @@
-# FM-1 Recovery Preparation — Diagnostics 01–34 and Diagnostic 35 (in progress)
+# FM-1 Recovery Preparation — Diagnostics 01–35
 
 **Project:** Vapor Loop  
 **Repository:** [Execode765/vapor-loop](https://github.com/Execode765/vapor-loop)  
 **Target hardware:** M-VAVE FM-1  
 **Development unit:** DEV-01  
 **Observed stock firmware:** V16  
-**Status:** Diagnostic 35 read-only preparation recorded; ROM-mode transition pending explicit authorization  
-**Checkpoint:** Diagnostics 01–34 complete; Diagnostic 35 Steps 1–5 recorded, hardware authorization pending  
+**Status:** Diagnostic 35 ROM entry and normal-mode return verified; recovery loader and flash backup remain untested  
+**Checkpoint:** Diagnostics 01–35 complete; Diagnostic 36 read-only feasibility review is next  
 **Custom firmware flashed:** No  
 **Original full-flash backup completed:** No
 
@@ -395,9 +395,9 @@ This is consistent with normal operation and does not indicate a recovery failur
 
 The diagnostic did not send MIDI messages, load firmware, or request a mode change.
 
-## 9A. Diagnostic 35 — ROM-mode entry review (open)
+## 9A. Diagnostic 35 — ROM-mode entry and return-to-normal verification (completed)
 
-**State:** Steps 1–5 passed as read-only checks. **Diagnostic 35 is not complete:** no ROM-entry request has been approved, and the hardware-state-changing experiment remains pending an explicit authorization decision.
+**State:** Steps 1–5 passed as read-only checks. The owner then confirmed physical isolation/readiness (Step 6), reviewed transition and stop procedures (Steps 7–9), explicitly authorized the two SysEx operations, and performed the controlled ROM-entry and return-to-normal experiment (Steps 10A–10D). **Diagnostic 35 is complete.**
 
 ### Step 1 — Normal-mode USB baseline (passed)
 
@@ -432,7 +432,7 @@ SOFT_KEY_WAIT = 15.0
 FM1_PORT_TAG = "fm-1"
 ```
 
-The relevant function names `select_midi_port()` and `cmd_softkey()` were also present. The definitions agree with the examined upstream implementation, but the comparison was targeted, not a whole-file equivalence check. **The ROM key was not sent.**
+The relevant function names `select_midi_port()` and `cmd_softkey()` were also present. The definitions agree with the examined upstream implementation, but the comparison was targeted, not a whole-file equivalence check. **At the time of this source-inspection step, the ROM key had not been sent.** It was sent subsequently during explicitly authorized Step 10B, documented below.
 
 ### Step 4 — Local safety controls reviewed (passed as source inspection)
 
@@ -443,7 +443,7 @@ Read-only inspection of the local function bodies established that the code:
 - Normally refuses a missing identity reply, an unexpected identity format, or recognized update-mode identity.
 - Requires the typed `UBOOT` confirmation unless the `--yes` bypass is supplied.
 - Handles an expected MIDI disconnect during the key-send attempts and polls for the `WL82 UBOOT1.00` device afterward.
-- Exposes `--i-know` and `--yes` overrides; **neither is authorized**.
+- Exposes `--i-know` and `--yes` overrides; **neither was used or authorized**.
 
 These are checks of the local script's **implemented control flow**, not proof that the physical stock V16 device accepts the handshake or ROM key. The identity handshake itself **sends SysEx**, and therefore must not be performed without explicit approval.
 
@@ -460,52 +460,98 @@ The lists also contained Akai, Fluid Chords, SSL virtual MIDI ports, and the Mic
 
 **Interpretation:** Port-name selection is unambiguous in the captured configuration. This does not by itself prove that the matching ports can be opened, that they belong to DEV-01 rather than another physical FM-1, or that the hardware will answer identity requests. The enumeration command did **not** open a MIDI port or send MIDI/SysEx.
 
-### Remaining authorization gate — Diagnostic 35 stays open
+### Step 6 — Physical readiness (passed; owner-confirmed)
 
-Before any real `softkey` experiment:
+The owner confirmed that DEV-01 was the only FM-1 physically connected to the ASUS laptop, was powered on and showing its normal screen, that software holding the MIDI port had been closed, and that the USB data cable was directly connected without a hub. These are owner-reported physical checks rather than independently instrumented measurements.
 
-1. Independently confirm that only the intended DEV-01 is connected and identify applications that may already hold its MIDI ports.
-2. Reconfirm the intended local recovery script and port selection immediately before use.
-3. Establish the expected transition from normal `4C4A:C755` to ROM `4C4A:8057` / `WL82 UBOOT1.00`, as well as a stop and power-cycle return-to-normal plan.
-4. Obtain **separate explicit approval** for the identity-query SysEx and ROM-entry SysEx; never treat documentation approval as hardware authorization.
-5. If the later experiment is authorized, independently record the actual observed USB identity and outcome. A successful ROM transition is not proof of flash-backup or physical recovery capability.
+### Steps 7–9 — Transition, stop conditions, and authorization (reviewed)
 
-**Prohibited at this checkpoint:** Sending SysEx; invoking `softkey`, `info`, `backup`, `restore`, `full-restore`, or `repair-settings` on DEV-01; loading a temporary RAM loader; or altering flash. The original V16 full-flash image has **not** been preserved.
+The ROM-entry workflow, expected USB re-enumeration, the requirement to cancel any Windows format-disk prompt, and the planned power-cycle return were reviewed before device interaction.
+
+The owner **explicitly authorized** a controlled SysEx firmware-identity query and ROM-entry request using the previously enumerated `FM-1 Midi 16` input/output, with interactive `UBOOT` confirmation. No approval was given for `--yes`, `--i-know`, RAM loader execution, flash backup, flash writes, or restoration.
+
+### Step 10A — Live MIDI firmware identity (passed)
+
+The owner executed the local recovery script's `softkey --port "FM-1 Midi 16"` command. Before issuing the ROM-entry key, the tool displayed:
+
+```text
+MIDI       python-rtmidi
+FM-1 port  out 'FM-1 Midi 16', in 'FM-1 Midi 16'
+Identity   FM-1_016 = M-VAVE stock firmware V16
+Type UBOOT to continue (anything else cancels):
+```
+
+The identity query was successfully answered by DEV-01. The owner paused at the interactive confirmation prompt to report the result before continuing.
+
+### Step 10B — ROM-entry SysEx and recovery-device discovery (passed)
+
+Under the previously granted explicit authorization, the owner typed `UBOOT`. The utility reported:
+
+```text
+Key sent    F0 22 24 35 7D F7
+Waiting up to 15 s for the WL82 UBOOT1.00 disk
+Found       \\.\PhysicalDrive3  WL82 UBOOT1.00 USB Device (disk 3, USB)
+```
+
+The script returned to the PowerShell prompt. **PhysicalDrive3 was the observed enumeration in this experiment, not a persistent identifier or a safe hard-coded target for future operations.** The ROM-entry action was a device-state change but did not intentionally write flash.
+
+### Step 10C — Independent Windows ROM-mode USB identity (passed)
+
+A read-only `Get-PnpDevice -PresentOnly` check returned:
+
+```text
+OK  USB  USB Mass Storage Device  USB\VID_4C4A&PID_8057\5&274D72C6&0&6
+```
+
+This independently verified Windows enumeration with `VID_4C4A&PID_8057`, consistent with the utility's `WL82 UBOOT1.00` discovery. No loader was uploaded and no flash read/write commands were issued.
+
+### Step 10D — Controlled power cycle and normal-mode return (passed)
+
+With the recovery utility no longer running, the owner power-cycled DEV-01 and reported that its stock V16 screen returned and that it functioned normally without issues.
+
+A final read-only Windows Plug and Play check independently showed the three normal-mode `VID_4C4A&PID_C755` interfaces reporting `OK`:
+
+- `FM-1 Midi` — MEDIA
+- `USB Composite Device` — USB
+- `FM-1 Audio` — MEDIA
+
+No `VID_4C4A&PID_8057` interface was returned.
+
+### Diagnostic 35 conclusion and limits
+
+**Verified:** DEV-01 responded to a live `FM-1_016` firmware-identity query; its stock V16 accepted the ROM-entry request; the expected `WL82 UBOOT1.00` USB recovery identity appeared; a controlled power cycle returned the device to normal operation; and normal Windows MIDI, audio, and composite interfaces re-enumerated successfully.
+
+**Not established:** Loader compatibility, flash read access, a verified full 1 MiB V16 backup, preservation of unit-specific data, restoration of a failed firmware, or custom firmware compatibility.
+
+**Safety boundary:** The authorization for Diagnostic 35 was limited to the SysEx identity query and ROM entry. It **does not** authorize later loader execution, `info`, `backup`, `restore`, `full-restore`, `repair-settings`, or any flash write. A new, explicit approval is required for each later hardware-affecting phase.
+
 
 ## 10. Current limitations and unresolved questions
 
 The following items have not been verified:
 
-1. Whether DEV-01 can successfully enter ROM recovery mode.
-2. Whether Windows can identify the resulting `WL82 UBOOT1.00` device.
-3. Whether the temporary recovery loader communicates successfully with DEV-01.
-4. Whether the complete original 1 MiB flash can be read twice with matching results.
-5. Whether a preserved image contains everything required for device-specific recovery.
-6. Whether the recovery utility can restore a physical V16 FM-1 successfully.
-7. Whether the original V16 firmware and device-specific data can be recovered after an unsuccessful custom firmware installation.
-8. Whether the future Vapor Loop firmware build is compatible with the physical FM-1 hardware.
+1. Whether the temporary recovery loader communicates successfully with DEV-01 (ROM entry itself was verified in Diagnostic 35).
+2. Whether the complete original 1 MiB flash can be read twice with matching results.
+3. Whether a preserved image contains everything required for device-specific recovery.
+4. Whether the recovery utility can restore a physical V16 FM-1 successfully.
+5. Whether the original V16 firmware and device-specific data can be recovered after an unsuccessful custom firmware installation.
+6. Whether the future Vapor Loop firmware build is compatible with the physical FM-1 hardware.
 
 These are open engineering questions, not completed milestones.
 
 ## 11. Current checkpoint and resumption procedure
 
-**Diagnostic 35 Steps 1–5 are documented as read-only passes. The diagnostic remains open pending a separate hardware authorization decision.**
+**Diagnostic 35 is complete.** The last verified DEV-01 state was normal stock V16 operation after the successful ROM-mode and return-to-normal experiment, with the expected three `4C4A:C755` interfaces reporting `OK` and no `4C4A:8057` interface present.
 
-The last observed state of DEV-01 was normal USB operation with the expected MIDI, audio, and composite interfaces.
+### Next diagnostic: 36 — Recovery loader and flash-backup feasibility review
 
-No ROM-mode transition has been authorized.
+Begin with **offline, read-only source and risk review**, not a new hardware command:
 
-### Diagnostic 35 remaining gate — hardware authorization and independent verification
-
-Before proceeding:
-
-1. Review the exact recovery-mode entry command and MIDI port-selection behavior.
-2. Confirm that only the intended DEV-01 is connected.
-3. Review potential reconnection, driver, and recovery risks.
-4. Obtain explicit approval before sending any SysEx command.
-5. If authorized, verify the resulting USB identity independently.
-6. Treat flash backup as a separate operation requiring its own approval.
-7. Preserve the original image, record its SHA-256 fingerprint, and independently verify its integrity before any firmware deployment.
+1. Inspect the local recovery utility and its pinned `jl-uboot-tool` dependency for `info` / `backup` behavior, including loader RAM upload, flash communication, device selection, error handling, and data-preservation boundaries.
+2. Establish what a correct V16 full-image backup and independent integrity verification would require, including two matching reads and local SHA-256 fingerprints.
+3. Identify possible failure states, including unsupported flash IDs, partial reads, disconnects, and inaccessible unit-specific data.
+4. Define explicit stop conditions and a proposed sequence for later physical testing.
+5. Require separate, explicit approval before any ROM-entry repetition, loader execution, flash reads, or flash-writing operation. **The Diagnostic 35 authorization does not carry forward.**
 
 Do not automatically run:
 
@@ -518,7 +564,7 @@ full-restore
 repair-settings
 ```
 
-A backup is not the same as a proven recovery procedure. Flashing decisions must account for the remaining recovery limitations.
+A full flash backup is not the same as a proven recovery procedure. Successful ROM entry alone does not demonstrate physical V16 restoration.
 
 ## 12. Relationship to Vapor Loop firmware development
 
@@ -550,12 +596,12 @@ No claim of successful physical firmware recovery, completed flash backup, or wo
 
 ## Final checkpoint
 
-**Diagnostics completed:** 01–34; Diagnostic 35 Steps 1–5 recorded as passed (diagnostic remains open)  
+**Diagnostics completed:** 01–35 (Diagnostic 35 ROM entry and normal-mode return verified)  
 **Automated test executions:** 69 passed, 5 skipped, 2 environment errors  
 **Normal USB identity:** Verified  
-**ROM recovery identity:** Not yet observed  
+**ROM recovery identity:** Verified in Diagnostic 35 (`4C4A:8057`, `WL82 UBOOT1.00`)  
 **Original flash backup:** Not completed  
 **Hardware firmware writes:** None performed during these diagnostics  
-**Next step:** Diagnostic 35 — confirm sole DEV-01 connection and obtain separate explicit authorization before any identity-query or ROM-entry SysEx
+**Next step:** Diagnostic 36 — offline recovery-loader and flash-backup feasibility review; no hardware operations authorized
 
 **Build → Test → Understand → Document → Verify**
