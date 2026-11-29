@@ -19,7 +19,7 @@ The detailed evidence, cautions, acceptance criteria, and restart procedure are 
 Name decision: **Vapor Loop** is both the instrument name and the public repository identity. ECHOLOG identifies the initial conversation prototype.
 
 ## Purpose
-Develop an original, unusual, musically useful firmware for the M-VAVE FM-1. This project is separate from the completed Local LLM Infrastructure Lab.
+Develop an original, unusual, musically useful firmware for the M-VAVE FM-1. This project is separate from the ongoing Local LLM Infrastructure Lab, where Labs 01–03 are complete within their documented scopes and Lab 04 is planned.
 
 ## Creative direction
 The initial ECHOLOG direction—melodic conversation—became Vapor Loop: musical ideas appear, transform, and disappear unless captured. The repository was renamed to `vapor-loop` and made public on 2026-11-09.

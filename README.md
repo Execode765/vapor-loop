@@ -11,7 +11,7 @@ Create something creative, unusual, and musically useful that FM-1 owners want t
 
 Initial concepts included GENOME, ECHOLOG, and GRAVITY. ECHOLOG's musical-memory experiment evolved into Vapor Loop: a melodic looper whose generated ideas disappear unless the player captures them. Originality and feasibility remain engineering and community-research questions rather than marketing claims.
 
-This project is separate from the completed Local LLM Infrastructure Lab.
+This project is separate from the ongoing Local LLM Infrastructure Lab, where Labs 01–03 are complete within their documented scopes and Lab 04 is planned.
 
 ## Hardware Firmware Development — Recovery Preparation
 
